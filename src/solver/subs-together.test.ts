@@ -57,7 +57,7 @@ describe('time together', () => {
       ({ ...(newConstraint('together_time', s.settings) as TogetherTime), players: names.map((n) => idOf(s, n)), minMinutes }) as Constraint;
     expect(validate(s.rota!, s.settings, [tt(['George', 'Martha'], 20)])).toEqual([]);
     expect(validate(s.rota!, s.settings, [tt(['Milo', 'Martha'], 10)]).map((b) => b.message)).toEqual([
-      'Milo and Martha are on together for 0 min (at least 10 wanted).',
+      'Milo and Martha are on together for 0 min outfield (at least 10 wanted).',
     ]);
   });
 
@@ -76,6 +76,37 @@ describe('time together', () => {
     }
   });
 
+  test('goal time counts only if ticked: Joseph and Rufus share 20 min, but one is always in goal', () => {
+    const s = coachesSetup();
+    const pair = ['Joseph', 'Rufus'].map((n) => idOf(s, n));
+    const rule = (includeGk: boolean) =>
+      ({ ...(newConstraint('together_time', s.settings) as TogetherTime), players: pair, minMinutes: 10, includeGk }) as Constraint;
+    expect(validate(s.rota!, s.settings, [rule(true)])).toEqual([]);
+    expect(validate(s.rota!, s.settings, [rule(false)]).map((b) => b.message)).toEqual([
+      'Joseph and Rufus are on together for 0 min outfield (at least 10 wanted).',
+    ]);
+    // Rules saved before the setting existed keep counting goal time.
+    const old = { ...rule(true) } as TogetherTime;
+    delete old.includeGk;
+    expect(validate(s.rota!, s.settings, [old])).toEqual([]);
+  });
+
+  test('as a must without goal time: the pair gets at least 10 min together outfield', async () => {
+    const highs = await getHighs();
+    const s = coachesSetup();
+    const pair = ['Joseph', 'Rufus'].map((n) => idOf(s, n));
+    const c = { ...(newConstraint('together_time', s.settings) as TogetherTime), players: pair, minMinutes: 10 } as Constraint;
+    expect((c as TogetherTime).includeGk).toBe(false); // new rules leave goal time out
+    const res = generate(highs, s.settings, [...s.constraints, c], { count: 3 });
+    expect(res.status).toBe('ok');
+    if (res.status !== 'ok') return;
+    for (const o of res.options) {
+      expect(hardBreaks(o.breaks)).toEqual([]);
+      const outfield = o.rota.filter((slot) => pair.every((id) => Object.entries(slot).some(([code, p]) => p === id && code !== 'GK')));
+      expect(outfield.length * 5).toBeGreaterThanOrEqual(10);
+    }
+  });
+
   test('soft versions: solver objective equals the validator score', async () => {
     const highs = await getHighs();
     const s = coachesSetup();
@@ -83,6 +114,7 @@ describe('time together', () => {
       ...s.constraints,
       { ...(newConstraint('min_subs', s.settings) as MinSubs), perPoint: 5 },
       { ...(newConstraint('together_time', s.settings) as TogetherTime), mode: 'soft', players: ['Milo', 'Martha', 'Albie', 'Cass'].map((n) => idOf(s, n)), minMinutes: 30 },
+      { ...(newConstraint('together_time', s.settings) as TogetherTime), mode: 'soft', players: ['Joseph', 'Rufus'].map((n) => idOf(s, n)), minMinutes: 20 },
     ];
     const model = buildModel(s.settings, cs);
     const r = highs.solve(model.lp, { output_flag: false, mip_rel_gap: 0, time_limit: 60 });
