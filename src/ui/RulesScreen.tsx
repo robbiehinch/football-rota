@@ -523,6 +523,10 @@ function Editor({ c, settings, set }: { c: Constraint; settings: Settings; set: 
           <Field label="On the pitch together for at least">
             <MinutesInput value={c.minMinutes} onChange={(v) => set2({ minMinutes: v ?? step })} step={step} max={total} />
           </Field>
+          <label className="check small">
+            <input type="checkbox" checked={c.includeGk !== false} onChange={(e) => set2({ includeGk: e.target.checked })} />
+            Count time when one of them is in goal
+          </label>
           {c.players.length < 2 && <p className="warn-text small">Pick at least two players.</p>}
           {c.players.length > settings.positions.length && <p className="warn-text small">More players than positions can't all be on together.</p>}
         </>

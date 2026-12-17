@@ -397,11 +397,16 @@ export function validate(rota: Rota, settings: Settings, constraints: Constraint
       case 'together_time': {
         const group = c.players.map((id) => byId.get(id)).filter((p): p is Player => !!p?.available);
         if (group.length < 2) break;
+        // With includeGk off, a minute only counts if all of them are outfield (nobody in goal).
+        const counts = (id: string, s: number) => {
+          const code = tl[id]?.[s];
+          return !!code && (c.includeGk !== false || roleOf(positions, code) !== 'GK');
+        };
         let together = 0;
-        for (let s = 0; s < n; s++) if (group.every((p) => on(p.id, s))) together += len;
+        for (let s = 0; s < n; s++) if (group.every((p) => counts(p.id, s))) together += len;
         if (together < c.minMinutes)
           add(
-            `${list(group.map((p) => p.name))} are on together for ${together} min (at least ${c.minMinutes} wanted).`,
+            `${list(group.map((p) => p.name))} are on together for ${together} min${c.includeGk === false ? ' outfield' : ''} (at least ${c.minMinutes} wanted).`,
             (c.minMinutes - together) / len,
             { players: group.map((p) => p.id) },
           );

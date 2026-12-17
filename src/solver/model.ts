@@ -361,7 +361,9 @@ export function buildModel(settings: Settings, constraints: Constraint[], opts: 
         if (group.length < 2) break;
         const zs = windows.map((w) => {
           const z = aux('tg', 1);
-          for (const id of group) le(terms([[z, 1]], scale(on(id, w.index), -1)), 0, null);
+          // z can only be 1 if every player is on (and, unless goal time counts, not in goal).
+          const counted = (id: string) => (c.includeGk === false ? sumX(id, w.index, (code) => roleOf(code) !== 'GK') : on(id, w.index));
+          for (const id of group) le(terms([[z, 1]], scale(counted(id), -1)), 0, null);
           return [z, w.minutes] as [string, number];
         });
         ge(terms(zs), c.minMinutes, slack(perMinute));

@@ -96,7 +96,7 @@ export function newConstraint(kind: ConstraintKind, settings: Settings): Constra
     case 'min_subs':
       return { ...base('soft', 'medium'), kind, perPoint: 3 };
     case 'together_time':
-      return { ...base(), kind, players: [], minMinutes: settings.match.quarter_length_min };
+      return { ...base(), kind, players: [], minMinutes: settings.match.quarter_length_min, includeGk: false };
   }
 }
 
@@ -213,7 +213,7 @@ export function describeConstraint(c: Constraint, settings: Settings): string {
     case 'together_time':
       return c.players.length < 2
         ? 'Pick at least two players'
-        : `${names(settings, c.players)} on the pitch together for at least ${c.minMinutes} min`;
+        : `${names(settings, c.players)} on the pitch together for at least ${c.minMinutes} min${c.includeGk === false ? ' (not counting time in goal)' : ''}`;
     case 'pin': {
       const where = c.position === 'BENCH' ? 'on the bench' : c.position === 'ON' ? 'on the pitch' : `in ${c.position}`;
       return `${n(c.player)} ${where} ${c.from}–${c.to} min`;

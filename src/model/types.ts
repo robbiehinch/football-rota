@@ -168,6 +168,11 @@ export interface TogetherTime extends Base {
   players: string[];
   /** Minutes they are all on together, at least. */
   minMinutes: number;
+  /**
+   * Count minutes when one of them is in goal. Missing (older rules) = true;
+   * new rules start with false, so only outfield time together counts.
+   */
+  includeGk?: boolean;
 }
 
 export type Constraint =
